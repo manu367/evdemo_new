@@ -4,6 +4,31 @@ global $link1;
 
 $location=new LocationController($link1);
 
+if(isset($_REQUEST['countryid'])){
+    header('Content-type:application/json');
+    $country=$_REQUEST['countryid'];
+    $sql="SELECT stateid , state FROM `state_master` WHERE countryid='$country' order by state";
+    $result=mysqli_query($link1,$sql);
+    $data=[];
+    while($row=mysqli_fetch_array($result)){
+        $data[]=[$row['stateid'],$row['state']];
+    }
+    echo json_encode($data);exit();
+}
+
+if(isset($_REQUEST['stateid'])){
+    header('Content-type:application/json');
+    $stateid=$_REQUEST['stateid'];
+    $sql="SELECT id , cityid , city FROM `city_master` WHERE stateid='$stateid' order by city";
+    $result=mysqli_query($link1,$sql);
+    $data=[];
+    while($row=mysqli_fetch_array($result)){
+        $data[]=[$row['id'],$row['city']];
+    }
+    echo json_encode($data);exit();
+}
+
+
 if(isset($_REQUEST['view_location'])){
     echo $location->getAllLocations();
 }

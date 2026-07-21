@@ -28,7 +28,7 @@
         <!-- Body -->
         <div class="flex-1 overflow-y-auto px-[26px] pt-5 pb-1.5 bg-neutral-50 dark:bg-neutral-950">
 
-            <form id="addLocationForm" action="../coresystem/LocationMasterOperations.php" method="post" enctype="multipart/form-data">
+            <form id="addLocationForm" action="../coresystem/LocationMasterOperation.php" method="post" enctype="multipart/form-data">
 
                 <!-- Basic Details -->
                 <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl px-[18px] pt-4 pb-[18px] mb-3.5">
@@ -110,7 +110,7 @@
 
                         <div class="apform-field">
                             <label class="block text-[11px] font-bold text-neutral-600 dark:text-neutral-300 mb-[5px]">Country<span class="text-red-500 ml-0.5">*</span></label>
-                            <select name="country" onchange="updateAlProgress()" class="w-full h-9 rounded-[8px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-white text-[12.5px] px-2.5 outline-none focus:border-brand">
+                            <select name="country" onchange="updateAlProgress(); onchangeCountry(this.value);" class="w-full h-9 rounded-[8px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-white text-[12.5px] px-2.5 outline-none focus:border-brand">
                                 <option value="">Please Select</option>
                                 <?php
                                 $sqlC = "SELECT countryid, countryname , countrycode FROM country_master ORDER BY countryname";
@@ -123,7 +123,7 @@
                         </div>
                         <div class="apform-field">
                             <label class="block text-[11px] font-bold text-neutral-600 dark:text-neutral-300 mb-[5px]">State<span class="text-red-500 ml-0.5">*</span></label>
-                            <select name="state" onchange="updateAlProgress()" class="w-full h-9 rounded-[8px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-white text-[12.5px] px-2.5 outline-none focus:border-brand">
+                            <select name="state" onchange="updateAlProgress(); onchangeState(this.value);" class="w-full h-9 rounded-[8px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-white text-[12.5px] px-2.5 outline-none focus:border-brand">
                                 <option value="">Please Select</option>
                                 <?php
                                 $sqlS = "SELECT id, state_name FROM state_master WHERE status='A'";
@@ -186,7 +186,7 @@
 <!--                        country-->
                         <div class="apform-field">
                             <label class="block text-[11px] font-bold text-neutral-600 dark:text-neutral-300 mb-[5px]">Country 1<span class="text-neutral-400 font-semibold text-[10px] ml-1 uppercase tracking-[.03em]">optional</span></label>
-                            <select name="godown_country" class="w-full h-9 rounded-[8px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-white text-[12.5px] px-2.5 outline-none focus:border-brand">
+                            <select name="godown_country" onchange="onchangeCountrygodown(this.value);" class="w-full h-9 rounded-[8px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-white text-[12.5px] px-2.5 outline-none focus:border-brand">
                                 <option value="">Please Select</option>
                                 <?php
                                 if ($resC) { mysqli_data_seek($resC, 0); while ($rc = mysqli_fetch_assoc($resC)) { ?>
@@ -197,7 +197,7 @@
                         <!--                        state -->
                         <div class="apform-field">
                             <label class="block text-[11px] font-bold text-neutral-600 dark:text-neutral-300 mb-[5px]">State 1<span class="text-neutral-400 font-semibold text-[10px] ml-1 uppercase tracking-[.03em]">optional</span></label>
-                            <select name="godown_state" class="w-full h-9 rounded-[8px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-white text-[12.5px] px-2.5 outline-none focus:border-brand">
+                            <select name="godown_state" onchange="onchangeStategodown(this.value);" class="w-full h-9 rounded-[8px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-white text-[12.5px] px-2.5 outline-none focus:border-brand">
                                 <option value="">Please Select</option>
                                 <?php
                                 if ($resS) { mysqli_data_seek($resS, 0); while ($rs = mysqli_fetch_assoc($resS)) { ?>
@@ -491,10 +491,10 @@
                             <select name="service_expert" onchange="updateAlProgress()" class="w-full h-9 rounded-[8px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-white text-[12.5px] px-2.5 outline-none focus:border-brand">
                                 <option value="">Please Select</option>
                                 <?php
-                                $sqlSE = "SELECT id, name FROM service_expert_master WHERE status='A'";
+                                $sqlSE = "SELECT usercode , username FROM  user_master where  designationid = '64' and status = 'A' order by userid";
                                 $resSE = mysqli_query($link1, $sqlSE);
                                 if ($resSE) { while ($rse = mysqli_fetch_assoc($resSE)) { ?>
-                                    <option value="<?= $rse['id']; ?>"><?= htmlspecialchars($rse['name']); ?></option>
+                                    <option value="<?= $rse['usercode']; ?>"><?= htmlspecialchars($rse['username']); ?></option>
                                 <?php } } ?>
                             </select>
                         </div>
@@ -558,11 +558,189 @@
 </script>
 
 <script>
-    function onchangeCountry(){
-// state fetch
-    }
-    function onchangeState(){
-        // city fetch hoga
+    function onchangeCountry(countryid) {
+
+        const $stateSelect = $('select[name="state"]');
+        const $citySelect = $('select[name="city"]');
+
+
+
+        $stateSelect.html('<option value="">Loading...</option>');
+        $citySelect.html('<option value="">Please Select</option>');
+
+        if (!countryid) {
+            $stateSelect.html('<option value="">Please Select</option>');
+            updateAlProgress();
+            return;
+        }
+
+        $.ajax({
+            url: '../coresystem/LocationMasterOperation.php',
+            type: 'GET',
+            data: {
+                countryid: countryid,
+                action: 'get_states'
+            },
+            dataType: 'json',
+
+            success: function (res) {
+
+                let options = '<option value="">Please Select</option>';
+
+                if (Array.isArray(res) && res.length) {
+
+                    $.each(res, function (_, row) {
+                        options += `<option value="${row[0]}">${row[1]}</option>`;
+                    });
+
+                } else {
+                    options += '<option value="">No State Found</option>';
+                }
+
+                $stateSelect.html(options);
+                updateAlProgress();
+            },
+
+            error: function () {
+                $stateSelect.html('<option value="">Failed to load states</option>');
+            }
+        });
     }
 
+    function onchangeCountrygodown(countryid) {
+
+        const $stateSelect = $('select[name="godown_state"]');
+        const $citySelect = $('select[name="godown_city"]');
+
+
+
+        $stateSelect.html('<option value="">Loading...</option>');
+        $citySelect.html('<option value="">Please Select</option>');
+
+        if (!countryid) {
+            $stateSelect.html('<option value="">Please Select</option>');
+            return;
+        }
+
+        $.ajax({
+            url: '../coresystem/LocationMasterOperation.php',
+            type: 'GET',
+            data: {
+                countryid: countryid,
+                action: 'get_states'
+            },
+            dataType: 'json',
+
+            success: function (res) {
+
+                let options = '<option value="">Please Select</option>';
+
+                if (Array.isArray(res) && res.length) {
+
+                    $.each(res, function (_, row) {
+                        options += `<option value="${row[0]}">${row[1]}</option>`;
+                    });
+
+                } else {
+                    options += '<option value="">No State Found</option>';
+                }
+
+                $stateSelect.html(options);
+            },
+
+            error: function () {
+                $stateSelect.html('<option value="">Failed to load states</option>');
+            }
+        });
+    }
+
+    function onchangeState(stateid) {
+
+        const $citySelect = $('select[name="city"]');
+
+        $citySelect.html('<option value="">Loading...</option>');
+
+        if (!stateid) {
+            $citySelect.html('<option value="">Please Select</option>');
+            updateAlProgress();
+            return;
+        }
+
+        $.ajax({
+            url: '../coresystem/LocationMasterOperation.php',
+            type: 'GET',
+            data: {
+                stateid: stateid,
+                action: 'get_cities'
+            },
+            dataType: 'json',
+
+            success: function (res) {
+
+                let options = '<option value="">Please Select</option>';
+
+                if (Array.isArray(res) && res.length) {
+
+                    $.each(res, function (_, row) {
+                        options += `<option value="${row[0]}">${row[1]}</option>`;
+                    });
+
+                } else {
+                    options += '<option value="">No City Found</option>';
+                }
+
+                $citySelect.html(options);
+                updateAlProgress();
+            },
+
+            error: function () {
+                $citySelect.html('<option value="">Failed to load cities</option>');
+            }
+        });
+    }
+
+    function onchangeStategodown(stateid) {
+
+        const $citySelect = $('select[name="godown_city"]');
+
+        $citySelect.html('<option value="">Loading...</option>');
+
+        if (!stateid) {
+            $citySelect.html('<option value="">Please Select</option>');
+            updateAlProgress();
+            return;
+        }
+
+        $.ajax({
+            url: '../coresystem/LocationMasterOperation.php',
+            type: 'GET',
+            data: {
+                stateid: stateid,
+                action: 'get_cities'
+            },
+            dataType: 'json',
+
+            success: function (res) {
+
+                let options = '<option value="">Please Select</option>';
+
+                if (Array.isArray(res) && res.length) {
+
+                    $.each(res, function (_, row) {
+                        options += `<option value="${row[0]}">${row[1]}</option>`;
+                    });
+
+                } else {
+                    options += '<option value="">No City Found</option>';
+                }
+
+                $citySelect.html(options);
+                updateAlProgress();
+            },
+
+            error: function () {
+                $citySelect.html('<option value="">Failed to load cities</option>');
+            }
+        });
+    }
 </script>

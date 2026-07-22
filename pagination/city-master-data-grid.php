@@ -44,9 +44,11 @@ $countQuery = mysqli_query($link1, "
     LEFT JOIN country_master con ON cm.countryid = con.countryid
     where con.countryid=1
 ");
+
 if (!$countQuery) {
     sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
 }
+
 $countRow  = mysqli_fetch_assoc($countQuery);
 $totalData = $countRow['total'];
 
@@ -130,11 +132,9 @@ while ($row = mysqli_fetch_assoc($result)) {
     $nestedData[] = htmlspecialchars($row['city'] ?? '');
     $nestedData[] = htmlspecialchars($row['response_tat'] ?? '');
     $nestedData[] = htmlspecialchars($row['resolution_tat'] ?? '');
-    $nestedData[] = htmlspecialchars($row['transit_tat'] ?? '');
     $nestedData[] = htmlspecialchars($row['pincode'] ?? '');
     $nestedData[] = htmlspecialchars($row['state'] ?? '');
     $nestedData[] = htmlspecialchars($row['countryname'] ?? '');
-    $nestedData[] = htmlspecialchars($row['zone'] ?? '');
     $nestedData[] = $updated;
     $nestedData[] = $action;
 

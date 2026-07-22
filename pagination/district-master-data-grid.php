@@ -43,6 +43,10 @@ $countQuery = mysqli_query($link1, "
 if (!$countQuery) {
     sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
 }
+
+
+
+
 $countRow  = mysqli_fetch_assoc($countQuery);
 $totalData = $countRow['total'];
 
@@ -55,6 +59,11 @@ $sql = "SELECT dm.districtid, dm.district, dm.districtcode, dm.updateby, dm.upda
         LEFT JOIN state_master sm ON dm.stateid = sm.stateid
         LEFT JOIN country_master cm ON dm.countryid = cm.countryid
         WHERE 1=1";
+
+if (!empty($_REQUEST['type'])) {
+    $type = (int)$_REQUEST['type'];
+    $sql .= " AND sm.stateid='$type'";
+}
 
 if (!empty($request['search']['value'])) {
     $search = mysqli_real_escape_string($link1, $request['search']['value']);
@@ -123,9 +132,8 @@ while ($row = mysqli_fetch_assoc($result)) {
 
     $nestedData = [];
     $nestedData[] = $sr++;
-    $nestedData[] = $row['districtid'] ?? '';
+    $nestedData[] = $row['districtcode'] ?? '';
     $nestedData[] = htmlspecialchars($row['district'] ?? '');
-    $nestedData[] = htmlspecialchars($row['districtcode'] ?? '');
     $nestedData[] = htmlspecialchars($row['state'] ?? '');
     $nestedData[] = htmlspecialchars($row['countryname'] ?? '');
     $nestedData[] = $updated;

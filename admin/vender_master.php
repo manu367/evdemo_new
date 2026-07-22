@@ -7,21 +7,7 @@ include "../includes/config.php";
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vendor  Master · Lexcare by Lectrix</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        brand: '#e2231a',
-                        'brand-dark': '#b81810',
-                    }
-                }
-            }
-        }
-    </script>
+    <?php include "./component/head.php";?>
 </head>
 <body class="bg-neutral-100 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 font-sans text-[13.5px] antialiased transition-colors">
 
@@ -50,14 +36,14 @@ include "../includes/config.php";
                 <div class="flex items-center gap-2.5 flex-wrap">
                     <button class="inline-flex items-center gap-[7px] px-[15px] py-[9px] rounded-[8px] text-[12.8px] font-bold bg-brand text-white whitespace-nowrap hover:bg-brand-dark transition-colors [&_svg]:w-[15px] [&_svg]:h-[15px]">
                         <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-                        Add Source
+                        Add Vendor
                     </button>
                 </div>
             </div>
 
 
             <!--            start : main content here -->
-
+            <?php include "./component_vendor_master/parttables.php" ?>
             <!--            end : main content here-->
         </div>
     </div>

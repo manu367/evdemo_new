@@ -26,55 +26,41 @@ function sendJsonError($draw, $message) {
 | Column mapping — matches sm.*, zm.zone, zm.status as zonestatus, cm.countryname
 ----------------------------------------*/
 $columns = [
-    0 => "sm.stateid",
-    1 => "sm.state",
-    2 => "sm.statecode",
-    3 => "zm.zone",
-    4 => "cm.countryname",
-    5 => "sm.response_tat",
-    6 => "sm.resolution_tat",
-    7 => "zm.status",
-    8 => "sm.update_date"
+    0 => "unitid",
+    1 => "unitname",
+    2 => "unitcode",
+    3 => "status",
 ];
 
-$countQuery = mysqli_query($link1, "
-    SELECT COUNT(*) total
-    FROM `state_master` sm
-    LEFT JOIN zone_master zm ON sm.sales_zoneid = zm.zone_id
-    LEFT JOIN country_master cm ON sm.countryid = cm.countryid
-    WHERE zm.status='A'
-");
+$countQuery = mysqli_query($link1, " SELECT COUNT(*) total FROM `unit_master` ");
+
 if (!$countQuery) {
     sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
 }
+
 $countRow  = mysqli_fetch_assoc($countQuery);
+
 $totalData = $countRow['total'];
 
 /*---------------------------------------
 | Base Query (single FROM, no duplicate)
 ----------------------------------------*/
-$sql = "SELECT sm.*, zm.zone, zm.status AS zonestatus, cm.countryname
-        FROM `state_master` sm
-        LEFT JOIN zone_master zm ON sm.sales_zoneid = zm.zone_id
-        LEFT JOIN country_master cm ON sm.countryid = cm.countryid
-        WHERE zm.status='A'";
+$sql = "SELECT * FROM `unit_master`";
 
-if (!empty($_REQUEST['zonestatus'])) {
-    $zonestatus = mysqli_real_escape_string($link1, $_REQUEST['zonestatus']);
-    if ($zonestatus === 'A') {
-        $sql .= " AND zm.status='$zonestatus'";
+if (!empty($_REQUEST['status'])) {
+    $status = mysqli_real_escape_string($link1, $_REQUEST['status']);
+    if ($status === 'A') {
+        $sql .= " AND status='$status'";
     } else {
-        $sql .= " AND zm.status != '$zonestatus'";
+        $sql .= " AND status != '$status'";
     }
 }
 
 if (!empty($request['search']['value'])) {
     $search = mysqli_real_escape_string($link1, $request['search']['value']);
     $sql .= " AND (
-       sm.state LIKE '%$search%'
-        OR sm.statecode LIKE '%$search%'
-        OR zm.zone LIKE '%$search%'
-        OR cm.countryname LIKE '%$search%'
+       unitname LIKE '%$search%'
+        OR unitcode LIKE '%$search%'
     )";
 }
 
@@ -91,7 +77,9 @@ $totalFiltered = mysqli_fetch_assoc($countFilter)['total'];
 | Order By
 ----------------------------------------*/
 $orderColumnIndex = isset($request['order'][0]['column']) ? (int)$request['order'][0]['column'] : 1;
-$orderColumn = $columns[$orderColumnIndex] ?? "sm.stateid";
+
+$orderColumn = $columns[$orderColumnIndex] ?? "unitid";
+
 $orderDir = (isset($request['order'][0]['dir']) && $request['order'][0]['dir'] == "desc") ? "DESC" : "ASC";
 
 $sql .= " ORDER BY $orderColumn $orderDir";
@@ -111,7 +99,7 @@ $sr = $start + 1;
 
 while ($row = mysqli_fetch_assoc($result)) {
 
-    if (($row['zonestatus'] ?? '') == 'A') {
+    if (($row['status'] ?? '') == 'A') {
         $status = '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-400"><span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>Active</span>';
     } else {
         $status = '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400"><span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>Inactive</span>';
@@ -127,7 +115,7 @@ while ($row = mysqli_fetch_assoc($result)) {
         }
     }
 
-    $stateId = $row['stateid'] ?? 0;
+    $stateId = $row['unitid'] ?? 0;
 
     $action = '
     <div class="flex items-center gap-1.5">
@@ -141,13 +129,9 @@ while ($row = mysqli_fetch_assoc($result)) {
 
     $nestedData = [];
     $nestedData[] = $sr++;
-    $nestedData[] = $row['stateid'] ?? '';
-    $nestedData[] = htmlspecialchars($row['state'] ?? '');
-    $nestedData[] = htmlspecialchars($row['statecode'] ?? '');
-    $nestedData[] = htmlspecialchars($row['zone'] ?? '');
-    $nestedData[] = htmlspecialchars($row['countryname'] ?? '');
-    $nestedData[] = htmlspecialchars($row['response_tat'] ?? '');
-    $nestedData[] = htmlspecialchars($row['resolution_tat'] ?? '');
+    $nestedData[] = $row['unitid'] ?? '';
+    $nestedData[] = htmlspecialchars($row['unitname'] ?? '');
+    $nestedData[] = htmlspecialchars($row['unitcode'] ?? '');
     $nestedData[] = $status;
     $nestedData[] = $updated;
     $nestedData[] = $action;

@@ -7,21 +7,7 @@ include "../includes/config.php";
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Distributor  Master · Lexcare by Lectrix</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        brand: '#e2231a',
-                        'brand-dark': '#b81810',
-                    }
-                }
-            }
-        }
-    </script>
+    <?php include "./component/head.php";?>
 </head>
 <body class="bg-neutral-100 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 font-sans text-[13.5px] antialiased transition-colors">
 
@@ -43,7 +29,7 @@ include "../includes/config.php";
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 17h14M6 17l1.2-6.5A2 2 0 019.2 9h5.6a2 2 0 011.97 1.5L18 17M8 9l1-3.5A2 2 0 0111 4h2a2 2 0 011.94 1.5L16 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="17" r="1.6" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="17" r="1.6" stroke="currentColor" stroke-width="1.7"/></svg>
                     </div>
                     <div>
-                        <h1 class="text-[19px] sm:text-[21px] m-0 font-extrabold tracking-[-0.01em]">Distributor Channel  Master</h1>
+                        <h1 class="text-[19px] sm:text-[21px] m-0 font-extrabold tracking-[-0.01em]">Distributor Master</h1>
                         <p class="mt-0.5 mb-0 text-[12.5px] text-neutral-400">Master catalogue of spare parts, finished goods and smart packs across all products</p>
                     </div>
                 </div>
@@ -57,7 +43,7 @@ include "../includes/config.php";
 
 
             <!--            start : main content here -->
-
+            <?php include "./component_distributor_master/parttables.php" ?>
             <!--            end : main content here-->
         </div>
     </div>

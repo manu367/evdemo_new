@@ -26,24 +26,14 @@ function sendJsonError($draw, $message) {
 | Column mapping — matches cm.*, sm.state, con.countryname
 ----------------------------------------*/
 $columns = [
-    0 => "cm.cityid",
-    1 => "cm.city",
-    2 => "cm.response_tat",
-    3 => "cm.resolution_tat",
-    4 => "cm.transit_tat",
-    5 => "cm.pincode",
-    6 => "sm.state",
-    7 => "con.countryname",
-    8 => "cm.zone"
+    0 => "brandid",
+    1 => "brandname",
+    2 => "status",
+    3 => "brandcode"
 ];
 
-$countQuery = mysqli_query($link1, "
-    SELECT COUNT(*) total
-    FROM `city_master` cm
-    LEFT JOIN state_master sm ON cm.stateid = sm.stateid
-    LEFT JOIN country_master con ON cm.countryid = con.countryid
-    where con.countryid=1
-");
+$countQuery = mysqli_query($link1, "SELECT COUNT(*) total FROM `brand_master` ");
+
 if (!$countQuery) {
     sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
 }
@@ -53,24 +43,26 @@ $totalData = $countRow['total'];
 /*---------------------------------------
 | Base Query
 ----------------------------------------*/
-$sql = "SELECT cm.*, sm.state, con.countryname
-        FROM `city_master` cm
-        LEFT JOIN state_master sm ON cm.stateid = sm.stateid
-        LEFT JOIN country_master con ON cm.countryid = con.countryid
-        WHERE 1=1";
+$sql = "SELECT * FROM `brand_master` WHERE 1=1";
 
-if (!empty($_REQUEST['stateid'])) {
-    $stateid = mysqli_real_escape_string($link1, $_REQUEST['stateid']);
-    $sql .= " AND cm.stateid='$stateid'";
+
+$_REQUEST['status']=$_REQUEST['status']??'A';
+
+if (!empty($_REQUEST['status'])) {
+    $status = mysqli_real_escape_string($link1, $_REQUEST['status']);
+    if($status === 'A') {
+        $sql .= " AND status='A'";
+    }
+    else{
+        $sql .= " AND status !='A' and status <>'A'";
+    }
 }
 
 if (!empty($request['search']['value'])) {
     $search = mysqli_real_escape_string($link1, $request['search']['value']);
     $sql .= " AND (
-       cm.city LIKE '%$search%'
-        OR cm.pincode LIKE '%$search%'
-        OR sm.state LIKE '%$search%'
-        OR con.countryname LIKE '%$search%'
+       brandname LIKE '%$search%'
+        OR brandcode LIKE '%$search%'
     )";
 }
 
@@ -78,16 +70,16 @@ if (!empty($request['search']['value'])) {
 | Filtered Count — subquery se, safe hai explicit column list ke saath
 ----------------------------------------*/
 $countFilter = mysqli_query($link1, "SELECT COUNT(*) total FROM ($sql) AS filtered_rows");
-if (!$countFilter) {
-    sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
-}
+
 $totalFiltered = mysqli_fetch_assoc($countFilter)['total'];
 
 /*---------------------------------------
 | Order By
 ----------------------------------------*/
 $orderColumnIndex = isset($request['order'][0]['column']) ? (int)$request['order'][0]['column'] : 1;
-$orderColumn = $columns[$orderColumnIndex] ?? "cm.cityid";
+
+$orderColumn = $columns[$orderColumnIndex] ?? "brandid";
+
 $orderDir = (isset($request['order'][0]['dir']) && $request['order'][0]['dir'] == "desc") ? "DESC" : "ASC";
 
 $sql .= " ORDER BY $orderColumn $orderDir";
@@ -96,6 +88,7 @@ $start  = isset($request['start'])  ? (int)$request['start']  : 0;
 $length = isset($request['length']) ? (int)$request['length'] : 10;
 
 $sql .= " LIMIT $start,$length";
+
 
 $result = mysqli_query($link1, $sql);
 if (!$result) {
@@ -108,8 +101,19 @@ $sr = $start + 1;
 while ($row = mysqli_fetch_assoc($result)) {
 
     $updated = '—';
-    if (!empty($row['updateby'])) {
-        $updated = '<div class="text-[11px] text-neutral-400">by '.htmlspecialchars($row['updateby']).'</div>';
+    if (!empty($row['update_date'])) {
+        $d = date('d M Y', strtotime($row['update_date']));
+        $t = date('H:i:s', strtotime($row['update_date']));
+        $updated = '<div>'.$d.'</div><div class="text-[11px] text-neutral-400 mt-px">'.$t.'</div>';
+        if (!empty($row['updateby'])) {
+            $updated .= '<div class="text-[11px] text-neutral-400 mt-px">by '.htmlspecialchars($row['updateby']).'</div>';
+        }
+    }
+
+    if (($row['status'] ?? '') == 'A') {
+        $status = '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-400"><span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>Active</span>';
+    } else {
+        $status = '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400"><span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>Inactive</span>';
     }
 
     $cityId = $row['cityid'] ?? 0;
@@ -126,15 +130,10 @@ while ($row = mysqli_fetch_assoc($result)) {
 
     $nestedData = [];
     $nestedData[] = $sr++;
-    $nestedData[] = $row['cityid'] ?? '';
-    $nestedData[] = htmlspecialchars($row['city'] ?? '');
-    $nestedData[] = htmlspecialchars($row['response_tat'] ?? '');
-    $nestedData[] = htmlspecialchars($row['resolution_tat'] ?? '');
-    $nestedData[] = htmlspecialchars($row['transit_tat'] ?? '');
-    $nestedData[] = htmlspecialchars($row['pincode'] ?? '');
-    $nestedData[] = htmlspecialchars($row['state'] ?? '');
-    $nestedData[] = htmlspecialchars($row['countryname'] ?? '');
-    $nestedData[] = htmlspecialchars($row['zone'] ?? '');
+    $nestedData[] = $row['brandid'] ?? '';
+    $nestedData[] = htmlspecialchars($row['brandname'] ?? '');
+    $nestedData[] = htmlspecialchars($row['brandcode'] ?? '');
+    $nestedData[] = $status;
     $nestedData[] = $updated;
     $nestedData[] = $action;
 

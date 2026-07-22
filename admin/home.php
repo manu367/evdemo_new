@@ -8,21 +8,7 @@ include "../includes/config.php";
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Part Master · Lexcare by Lectrix</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        brand: '#e2231a',
-                        'brand-dark': '#b81810',
-                    }
-                }
-            }
-        }
-    </script>
+    <?php include "./component/head.php";?>
 </head>
 <body class="bg-neutral-100 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 font-sans text-[13.5px] antialiased transition-colors">
 
@@ -37,86 +23,269 @@ include "../includes/config.php";
         <!-- Content -->
         <div class="px-4 sm:px-[26px] pt-[22px] pb-[60px] max-w-[1480px] w-full mx-auto">
 
-            <!-- Page head -->
-            <div class="flex items-end justify-between gap-4 mb-[18px] flex-wrap">
-                <div class="flex items-center gap-[11px]">
-                    <div class="w-[38px] h-[38px] rounded-[10px] bg-red-50 dark:bg-red-950/40 text-brand flex items-center justify-center shrink-0">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 17h14M6 17l1.2-6.5A2 2 0 019.2 9h5.6a2 2 0 011.97 1.5L18 17M8 9l1-3.5A2 2 0 0111 4h2a2 2 0 011.94 1.5L16 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="17" r="1.6" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="17" r="1.6" stroke="currentColor" stroke-width="1.7"/></svg>
-                    </div>
+<!--             yha dashboard ui aayega -->
+            <!-- Dashboard -->
+
+            <div class="space-y-6">
+
+                <!-- Heading -->
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+
                     <div>
-                        <h1 class="text-[19px] sm:text-[21px] m-0 font-extrabold tracking-[-0.01em]">Part Master</h1>
-                        <p class="mt-0.5 mb-0 text-[12.5px] text-neutral-400">Master catalogue of spare parts, finished goods and smart packs across all products</p>
+                        <h1 class="text-2xl font-bold">Dashboard</h1>
+                        <p class="text-neutral-500 dark:text-neutral-400">
+                            Welcome to Part Master Analytics
+                        </p>
                     </div>
-                </div>
-                <div class="flex items-center gap-2.5 flex-wrap">
-                    <button class="inline-flex items-center gap-[7px] px-[15px] py-[9px] rounded-[8px] text-[12.8px] font-bold border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white whitespace-nowrap hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors [&_svg]:w-[15px] [&_svg]:h-[15px]">
-                        <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4M7 9l5-5 5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-                        Bulk Uploads
-                        <svg viewBox="0 0 24 24" fill="none" width="12" height="12"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </button>
-                    <button class="inline-flex items-center gap-[7px] px-[15px] py-[9px] rounded-[8px] text-[12.8px] font-bold bg-brand text-white whitespace-nowrap hover:bg-brand-dark transition-colors [&_svg]:w-[15px] [&_svg]:h-[15px]">
-                        <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-                        Add Part
-                    </button>
-                </div>
-            </div>
 
-            <!-- KPI cards -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 mb-[18px]">
+                    <div class="flex gap-3">
 
-                <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-[10px] p-[14px] shadow-sm">
-                    <div class="flex items-start justify-between">
-                        <div class="text-[11.5px] text-neutral-500 dark:text-neutral-400 font-bold">Total Parts</div>
-                        <div class="w-[26px] h-[26px] rounded-[7px] flex items-center justify-center shrink-0 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 [&_svg]:w-[14px] [&_svg]:h-[14px]">
-                            <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M4 9h16" stroke="currentColor" stroke-width="1.7"/></svg>
+                        <select class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg px-4 py-2 outline-none">
+                            <option>Today</option>
+                            <option>Last 7 Days</option>
+                            <option>Last 30 Days</option>
+                            <option>This Year</option>
+                        </select>
+
+                        <button class="bg-brand hover:bg-brand-dark text-white px-5 rounded-lg transition">
+                            <i class="fa-solid fa-download mr-2"></i>
+                            Export
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Stat Cards -->
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+
+                    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
+
+                        <div class="flex justify-between items-start">
+
+                            <div>
+                                <p class="text-neutral-500">Total Parts</p>
+                                <h2 class="text-3xl font-bold mt-2">12,450</h2>
+                            </div>
+
+                            <div class="h-12 w-12 rounded-xl bg-brand/10 flex items-center justify-center text-brand">
+                                <i class="fa-solid fa-box"></i>
+                            </div>
+
                         </div>
+
+                        <div class="mt-5 text-green-600 text-sm">
+                            <i class="fa-solid fa-arrow-trend-up"></i>
+                            +12.5%
+                        </div>
+
                     </div>
-                    <div class="text-[23px] font-extrabold mt-[9px] tracking-[-0.01em]">42</div>
-                    <div class="text-[11px] text-neutral-400 mt-[5px]">5 products</div>
+
+
+
+                    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
+
+                        <div class="flex justify-between">
+
+                            <div>
+                                <p class="text-neutral-500">Categories</p>
+                                <h2 class="text-3xl font-bold mt-2">186</h2>
+                            </div>
+
+                            <div class="h-12 w-12 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
+                                <i class="fa-solid fa-layer-group"></i>
+                            </div>
+
+                        </div>
+
+                        <div class="mt-5 text-green-600 text-sm">
+                            +5.1%
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
+
+                        <div class="flex justify-between">
+
+                            <div>
+                                <p class="text-neutral-500">Suppliers</p>
+                                <h2 class="text-3xl font-bold mt-2">82</h2>
+                            </div>
+
+                            <div class="h-12 w-12 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center">
+                                <i class="fa-solid fa-truck"></i>
+                            </div>
+
+                        </div>
+
+                        <div class="mt-5 text-red-500 text-sm">
+                            -2%
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
+
+                        <div class="flex justify-between">
+
+                            <div>
+                                <p class="text-neutral-500">Stock Value</p>
+                                <h2 class="text-3xl font-bold mt-2">₹1.82Cr</h2>
+                            </div>
+
+                            <div class="h-12 w-12 rounded-xl bg-green-500/10 text-green-500 flex items-center justify-center">
+                                <i class="fa-solid fa-indian-rupee-sign"></i>
+                            </div>
+
+                        </div>
+
+                        <div class="mt-5 text-green-600 text-sm">
+                            +18%
+                        </div>
+
+                    </div>
+
                 </div>
 
-                <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-[10px] p-[14px] shadow-sm">
-                    <div class="flex items-start justify-between">
-                        <div class="text-[11.5px] text-neutral-500 dark:text-neutral-400 font-bold">Active Parts</div>
-                        <div class="w-[26px] h-[26px] rounded-[7px] flex items-center justify-center shrink-0 bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-400 [&_svg]:w-[14px] [&_svg]:h-[14px]">
-                            <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+                <!-- Charts -->
+
+                <div class="grid xl:grid-cols-3 gap-6">
+
+                    <div class="xl:col-span-2 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5">
+
+                        <div class="flex justify-between mb-5">
+                            <h3 class="font-semibold text-lg">
+                                Monthly Parts Added
+                            </h3>
                         </div>
+
+                        <div id="partsChart" style="height:360px;"></div>
+
                     </div>
-                    <div class="text-[23px] font-extrabold mt-[9px] tracking-[-0.01em]">38</div>
-                    <div class="text-[11px] text-neutral-400 mt-[5px]">4 inactive</div>
+
+
+
+                    <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5">
+
+                        <h3 class="font-semibold text-lg mb-5">
+                            Stock Distribution
+                        </h3>
+
+                        <div id="pieChart" style="height:360px;"></div>
+
+                    </div>
+
                 </div>
 
-                <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-[10px] p-[14px] shadow-sm">
-                    <div class="flex items-start justify-between">
-                        <div class="text-[11.5px] text-neutral-500 dark:text-neutral-400 font-bold">Spares</div>
-                        <div class="w-[26px] h-[26px] rounded-[7px] flex items-center justify-center shrink-0 bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 [&_svg]:w-[14px] [&_svg]:h-[14px]">
-                            <svg viewBox="0 0 24 24" fill="none"><path d="M14.7 6.3a4 4 0 00-5.4 5.4l-6 6 2 2 6-6a4 4 0 005.4-5.4l-2.2 2.2-2-2 2.2-2.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-                        </div>
-                    </div>
-                    <div class="text-[23px] font-extrabold mt-[9px] tracking-[-0.01em]">30</div>
-                    <div class="text-[11px] text-neutral-400 mt-[5px]">71% of catalogue</div>
-                </div>
 
-                <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-[10px] p-[14px] shadow-sm">
-                    <div class="flex items-start justify-between">
-                        <div class="text-[11.5px] text-neutral-500 dark:text-neutral-400 font-bold">Finished Goods &amp; Packs</div>
-                        <div class="w-[26px] h-[26px] rounded-[7px] flex items-center justify-center shrink-0 bg-teal-50 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400 [&_svg]:w-[14px] [&_svg]:h-[14px]">
-                            <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="7" width="16" height="13" rx="1.5" stroke="currentColor" stroke-width="1.6"/><path d="M9 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.6"/></svg>
-                        </div>
-                    </div>
-                    <div class="text-[23px] font-extrabold mt-[9px] tracking-[-0.01em]">12</div>
-                    <div class="text-[11px] text-neutral-400 mt-[5px]">Finish Good + Smart Pack</div>
-                </div>
+                <!-- Bottom -->
 
-                <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-[10px] p-[14px] shadow-sm">
-                    <div class="flex items-start justify-between">
-                        <div class="text-[11.5px] text-neutral-500 dark:text-neutral-400 font-bold">MOQ Not Set</div>
-                        <div class="w-[26px] h-[26px] rounded-[7px] flex items-center justify-center shrink-0 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 [&_svg]:w-[14px] [&_svg]:h-[14px]">
-                            <svg viewBox="0 0 24 24" fill="none"><path d="M12 3l9 16H3L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 9v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="16" r=".9" fill="currentColor"/></svg>
+                <div class="grid xl:grid-cols-3 gap-6">
+
+                    <div class="xl:col-span-2 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl">
+
+                        <div class="p-5 border-b border-neutral-200 dark:border-neutral-800">
+                            <h3 class="font-semibold">
+                                Recent Parts
+                            </h3>
                         </div>
+
+                        <div class="overflow-auto">
+
+                            <table class="w-full">
+
+                                <thead class="bg-neutral-50 dark:bg-neutral-950">
+
+                                <tr>
+
+                                    <th class="text-left px-5 py-3">Part Code</th>
+                                    <th class="text-left px-5 py-3">Part Name</th>
+                                    <th class="text-left px-5 py-3">Category</th>
+                                    <th class="text-left px-5 py-3">Stock</th>
+
+                                </tr>
+
+                                </thead>
+
+                                <tbody>
+
+                                <tr class="border-t border-neutral-200 dark:border-neutral-800">
+
+                                    <td class="px-5 py-4">LEX1001</td>
+                                    <td class="px-5 py-4">Brake Pad</td>
+                                    <td class="px-5 py-4">Braking</td>
+                                    <td class="px-5 py-4 font-semibold text-green-600">523</td>
+
+                                </tr>
+
+                                <tr class="border-t border-neutral-200 dark:border-neutral-800">
+
+                                    <td class="px-5 py-4">LEX1002</td>
+                                    <td class="px-5 py-4">Wheel Bearing</td>
+                                    <td class="px-5 py-4">Wheel</td>
+                                    <td class="px-5 py-4 font-semibold text-yellow-500">118</td>
+
+                                </tr>
+
+                                <tr class="border-t border-neutral-200 dark:border-neutral-800">
+
+                                    <td class="px-5 py-4">LEX1003</td>
+                                    <td class="px-5 py-4">Shock Absorber</td>
+                                    <td class="px-5 py-4">Suspension</td>
+                                    <td class="px-5 py-4 font-semibold text-red-500">14</td>
+
+                                </tr>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
                     </div>
-                    <div class="text-[23px] font-extrabold mt-[9px] tracking-[-0.01em]">25</div>
-                    <div class="text-[11px] text-neutral-400 mt-[5px]">Needs reorder threshold</div>
+
+
+
+                    <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5">
+
+                        <h3 class="font-semibold text-lg mb-5">
+                            Low Stock Parts
+                        </h3>
+
+                        <div class="space-y-4">
+
+                            <div class="flex justify-between">
+                                <span>Motor Controller</span>
+                                <span class="text-red-500 font-semibold">8</span>
+                            </div>
+
+                            <div class="flex justify-between">
+                                <span>Brake Cable</span>
+                                <span class="text-red-500 font-semibold">11</span>
+                            </div>
+
+                            <div class="flex justify-between">
+                                <span>Disc Plate</span>
+                                <span class="text-red-500 font-semibold">16</span>
+                            </div>
+
+                            <div class="flex justify-between">
+                                <span>Battery Wire</span>
+                                <span class="text-red-500 font-semibold">18</span>
+                            </div>
+
+                        </div>
+
+                    </div>
+
                 </div>
 
             </div>
@@ -153,6 +322,74 @@ include "../includes/config.php";
     menuBtn.addEventListener('click', openSidebar);
     overlay.addEventListener('click', closeSidebar);
     closeSidebarBtn.addEventListener('click', closeSidebar);
+</script>
+<script>
+
+    Highcharts.chart('partsChart', {
+
+        chart:{
+            backgroundColor:'transparent'
+        },
+
+        title:{
+            text:''
+        },
+
+        xAxis:{
+            categories:['Jan','Feb','Mar','Apr','May','Jun','Jul']
+        },
+
+        yAxis:{
+            title:{text:''}
+        },
+
+        legend:{
+            enabled:false
+        },
+
+        credits:{
+            enabled:false
+        },
+
+        series:[{
+            type:'column',
+            name:'Parts',
+            color:'#e2231a',
+            data:[120,220,180,290,350,420,510]
+        }]
+
+    });
+
+
+    Highcharts.chart('pieChart',{
+
+        chart:{
+            backgroundColor:'transparent'
+        },
+
+        title:{
+            text:''
+        },
+
+        credits:{
+            enabled:false
+        },
+
+        series:[{
+
+            type:'pie',
+
+            data:[
+                ['Electrical',40],
+                ['Mechanical',30],
+                ['Accessories',20],
+                ['Others',10]
+            ]
+
+        }]
+
+    });
+
 </script>
 </body>
 </html>

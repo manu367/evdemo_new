@@ -47,7 +47,7 @@ global $link1;
                     </button>
                 </div>
             </div>
-            <?php include "./component_warrenty_master/parttables.php" ?>
+            <?php include "./component/c-warrenty-master-parttables.php" ?>
 
         </div>
     </div>

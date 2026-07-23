@@ -2,235 +2,147 @@
 include "../includes/config.php";
 global $link1;
 
-$accesscity=getAccessCity($_SESSION['userid'], $link1);
+error_reporting(E_ALL);
+ini_set('display_errors', '0');
+header('Content-Type: application/json');
+
 $request = $_REQUEST;
 
+function sendJsonError($draw, $message) {
+    echo json_encode([
+        "draw"            => intval($draw ?? 1),
+        "recordsTotal"    => 0,
+        "recordsFiltered" => 0,
+        "data"            => [],
+        "error"           => $message
+    ]);
+    exit;
+}
+
 /*---------------------------------------
-| DataTable Column Mapping
+| Column mapping — index => actual db column (safe ORDER BY ke liye)
 ----------------------------------------*/
 $columns = [
-    0 => "um.userid",
-    1 => "um.usercode",
-    2 => "um.username",
-    3 => "dm.dname",
-    4 => "um.mobile",
-    5 => "lm.locationname"
+    0 => "id",
+    1 => "customertype",
+    2 => "priority",
+    3 => "meeting_type",
+    4 => "status"
 ];
-
-/*---------------------------------------
-| Total Records
-----------------------------------------*/
-$countQuery = mysqli_query($link1,"
-SELECT COUNT(*) total
-FROM user_master um
-");
-
-$countRow = mysqli_fetch_assoc($countQuery);
-
-$totalData = $countRow['total'];
-$totalFiltered = $totalData;
-
 
 /*---------------------------------------
 | Base Query
 ----------------------------------------*/
+$sql = "SELECT id, customertype, priority, meeting_type, status
+        FROM customer_type_master
+        WHERE 1=1";
 
-$sql = "
-SELECT
-    um.userid,
-    um.usercode,
-    um.username,
-    um.email,
-    um.mobile,
-    um.status,
-    dm.dname,
-    um.cityid,
-    lm.locationname
-FROM user_master um
-LEFT JOIN designation_master dm
-ON dm.id=um.designationid
-LEFT JOIN location_master lm
-ON lm.locationid=um.locationid
-WHERE 1
-";
-
-
-if(!empty($_REQUEST['username'])){
-    $username=mysqli_real_escape_string($link1,$_REQUEST['username']);
-    $sql.=" AND (
-        um.username LIKE '%$username%'
-        OR um.usercode LIKE '%$username%'
-        OR um.email LIKE '%$username%'
-        OR um.mobile LIKE '%$username%'
+if (!empty($request['search']['value'])) {
+    $search = mysqli_real_escape_string($link1, $request['search']['value']);
+    $sql .= " AND (
+        customertype LIKE '%$search%'
+        OR priority LIKE '%$search%'
     )";
 }
 
+/*---------------------------------------
+| recordsTotal — bina search filter ke total count
+----------------------------------------*/
+$totalQuery = mysqli_query($link1, "SELECT COUNT(*) total FROM customer_type_master WHERE 1=1");
+if (!$totalQuery) {
+    sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
+}
+$totalData = mysqli_fetch_assoc($totalQuery)['total'];
 
-if(!empty($_REQUEST['location'])){
-    $location=(int)$_REQUEST['location'];
-    $sql.=" AND um.locationid='$location'";
+/*---------------------------------------
+| recordsFiltered — subquery se, safe tareeka
+----------------------------------------*/
+$countFilter = mysqli_query($link1, "SELECT COUNT(*) total FROM ($sql) AS filtered_rows");
+if (!$countFilter) {
+    sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
+}
+$totalFiltered = mysqli_fetch_assoc($countFilter)['total'];
+
+/*---------------------------------------
+| Order By — safe, index validate karke
+----------------------------------------*/
+$orderColumnIndex = isset($request['order'][0]['column']) ? (int)$request['order'][0]['column'] : 0;
+$orderColumn = $columns[$orderColumnIndex] ?? "id";
+$orderDir = (isset($request['order'][0]['dir']) && $request['order'][0]['dir'] == "desc") ? "DESC" : "ASC";
+
+$sql .= " ORDER BY $orderColumn $orderDir";
+
+/*---------------------------------------
+| Pagination — safe int cast + "Show All" (-1) handle
+----------------------------------------*/
+$start  = isset($request['start'])  ? (int)$request['start']  : 0;
+$length = isset($request['length']) ? (int)$request['length'] : 10;
+
+if ($length == -1) {
+    // "Show all" — LIMIT skip karo
+} else {
+    if ($start < 0) $start = 0;
+    if ($length <= 0) $length = 10;
+    $sql .= " LIMIT $start, $length";
 }
 
-
-/*---------------------------------------
-| Designation Filter
-----------------------------------------*/
-
-if(!empty($_REQUEST['designation'])){
-
-    $designation=(int)$_REQUEST['designation'];
-
-    $sql.=" AND um.designationid='$designation'";
-
+$result = mysqli_query($link1, $sql);
+if (!$result) {
+    sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
 }
 
-
 /*---------------------------------------
-| DataTable Search
+| Status badge helper — Tailwind pill
 ----------------------------------------*/
+function getStatusBadge($statusVal) {
+    $isActive = ($statusVal == '1' || strtolower((string)$statusVal) == 'active');
 
-if(!empty($request['search']['value'])){
-
-    $search=mysqli_real_escape_string($link1,$request['search']['value']);
-
-    $sql.=" AND (
-
-        um.usercode LIKE '%$search%'
-        OR um.username LIKE '%$search%'
-        OR um.email LIKE '%$search%'
-        OR um.mobile LIKE '%$search%'
-        OR dm.dname LIKE '%$search%'
-        OR lm.locationname LIKE '%$search%'
-
-    )";
-
-}
-
-
-/*---------------------------------------
-| Filter Count
-----------------------------------------*/
-
-$countFilter=mysqli_query($link1,$sql);
-
-$totalFiltered=mysqli_num_rows($countFilter);
-
-
-/*---------------------------------------
-| Order By
-----------------------------------------*/
-
-$orderColumnIndex=isset($request['order'][0]['column'])
-    ? (int)$request['order'][0]['column']
-    :0;
-
-$orderColumn=$columns[$orderColumnIndex] ?? "um.userid";
-
-$orderDir=(isset($request['order'][0]['dir']) && $request['order'][0]['dir']=="desc")
-    ? "DESC"
-    : "ASC";
-
-$sql.=" ORDER BY $orderColumn $orderDir";
-
-
-/*---------------------------------------
-| Pagination
-----------------------------------------*/
-
-$start=(int)(isset($request['start']))?$request['start']:0;
-$length=(int)(isset($request['length']))?$request['length']:10;
-
-$sql.=" LIMIT $start,$length";
-
-
-/*---------------------------------------
-| Execute
-----------------------------------------*/
-
-$result=mysqli_query($link1,$sql);
-
-$data=[];
-
-$sr=$start+1;
-
-while($row=mysqli_fetch_assoc($result)){
-
-    if($row['status']=="A"){
-        $status='<span class="px-3 py-1 rounded-full bg-green-100 text-green-700 text-xs font-semibold">Active</span>';
-    }else{
-        $status='<span class="px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold">Inactive</span>';
+    if ($isActive) {
+        return '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-400"><span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>Active</span>';
     }
-
-    $action = '
-<div class="relative inline-block action-dropdown">
-
-    <button
-        type="button"
-        class="actionBtn w-9 h-9 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 transition"
-        data-id="'.$row['userid'].'"
-        data-usercode="'.$row['usercode'].'">
-
-        <i class="fa-solid fa-ellipsis"></i>
-
-    </button>
-
-    <div class="actionMenu hidden absolute right-0 mt-2 w-48 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl shadow-lg z-50 overflow-hidden">
-
-        <a href="javascript:void(0)" class="viewUser flex items-center gap-3 px-4 py-3 hover:bg-neutral-100 dark:hover:bg-neutral-700"
-            data-id="'.$row['userid'].'">
-            <i class="fa fa-eye text-sky-600 w-4"></i>
-            <span>View</span>
-        </a>
-
-        <a href="javascript:void(0)" class="editUser flex items-center gap-3 px-4 py-3 hover:bg-neutral-100 dark:hover:bg-neutral-700"
-            data-id="'.$row['userid'].'">
-            <i class="fa fa-edit text-blue-600 w-4"></i>
-            <span>Edit</span>
-        </a>
-
-        <a href="javascript:void(0)" class="permissionUser flex items-center gap-3 px-4 py-3 hover:bg-neutral-100 dark:hover:bg-neutral-700"
-            data-id="'.$row['userid'].'">
-            <i class="fa fa-user-shield text-amber-600 w-4"></i>
-            <span>Permission</span>
-        </a>
-
-        <a href="javascript:void(0)" class="trackUser flex items-center gap-3 px-4 py-3 hover:bg-neutral-100 dark:hover:bg-neutral-700"
-            data-id="'.$row['userid'].'">
-            <i class="fa fa-location-dot text-green-600 w-4"></i>
-            <span>Track User</span>
-        </a>
-
-    </div>
-
-</div>
-';
-
-    $nestedData=[];
-
-    $nestedData[]=$sr++;
-    $nestedData[]=$row['usercode'];
-    $nestedData[]=$row['username'];
-    $nestedData[]=$row['dname'];
-    $nestedData[]=$row['mobile'];
-    $nestedData[]=getCityName($link1,$row['cityid']??'')??"~";
-    $nestedData[]=$row['locationname']??'--';
-    $nestedData[]=$status;
-    $nestedData[]=$action;
-
-    $data[]=$nestedData;
-
+    return '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400"><span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>Inactive</span>';
 }
 
-
 /*---------------------------------------
-| JSON Response
+| Icon button helper
 ----------------------------------------*/
+function iconButton($href, $iconClass, $title, $hoverColor = 'blue') {
+    return '<div class="flex items-center justify-center">
+        <a href="'.$href.'"
+           class="w-[29px] h-[29px] rounded-[7px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 flex items-center justify-center text-neutral-500 hover:bg-'.$hoverColor.'-50 hover:text-'.$hoverColor.'-600 hover:border-transparent"
+           title="'.htmlspecialchars($title).'">
+            <i class="'.$iconClass.'"></i>
+        </a>
+    </div>';
+}
+
+$data = [];
+$sr = $start + 1;
+
+while ($row = mysqli_fetch_assoc($result)) {
+
+    $editCol = iconButton(
+        'editcustomertype.php?id='.urlencode($row['id']),
+        'fa fa-pencil fa-lg',
+        'Edit',
+        'blue'
+    );
+
+    $nestedData = [];
+    $nestedData[] = $sr++;
+    $nestedData[] = htmlspecialchars($row['id'] ?? '');
+    $nestedData[] = htmlspecialchars($row['customertype'] ?? '');
+    $nestedData[] = htmlspecialchars($row['priority'] ?? '');
+    $nestedData[] = htmlspecialchars($row['meeting_type'] ?? '');
+    $nestedData[] = getStatusBadge($row['status']);
+    $nestedData[] = $editCol;
+
+    $data[] = $nestedData;
+}
 
 echo json_encode([
-    "draw"=>intval($request['draw']??'1'),
-    "recordsTotal"=>intval($totalData),
-    "recordsFiltered"=>intval($totalFiltered),
-    "data"=>$data
+    "draw"            => intval($request['draw'] ?? 1),
+    "recordsTotal"    => intval($totalData),
+    "recordsFiltered" => intval($totalFiltered),
+    "data"            => $data
 ]);
-
-?>

@@ -43,7 +43,7 @@ include "../includes/config.php";
 
 
             <!--            start : main content here -->
-            <?php include "./component_service_bom_approval/parttables.php" ?>
+            <?php include "./component/c-service-boom-approval-parttables.php" ?>
             <!--            end : main content here-->
         </div>
     </div>

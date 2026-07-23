@@ -40,14 +40,15 @@ include "../includes/config.php";
                         Bulk Uploads
                         <svg viewBox="0 0 24 24" fill="none" width="12" height="12"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </button>
-                    <button class="inline-flex items-center gap-[7px] px-[15px] py-[9px] rounded-[8px] text-[12.8px] font-bold bg-brand text-white whitespace-nowrap hover:bg-brand-dark transition-colors [&_svg]:w-[15px] [&_svg]:h-[15px]">
+                    <button onclick="openAddPartModal(this)" data-target="addModalOverlay" class="inline-flex items-center gap-[7px] px-[15px] py-[9px] rounded-[8px] text-[12.8px] font-bold bg-brand text-white whitespace-nowrap hover:bg-brand-dark transition-colors [&_svg]:w-[15px] [&_svg]:h-[15px]">
                         <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
                         Add Part
                     </button>
                 </div>
             </div>
 
-            <?php include "./component_model_master/parttables.php" ?>
+            <?php include "./component/c-model-master-parttables.php" ?>
+            <?php include "./component/c-model-master-addmodel.php" ?>
 
         </div>
     </div>
@@ -82,5 +83,6 @@ include "../includes/config.php";
     overlay.addEventListener('click', closeSidebar);
     closeSidebarBtn.addEventListener('click', closeSidebar);
 </script>
+<?php include "./component/footer.php" ?>
 </body>
 </html>

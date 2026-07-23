@@ -47,7 +47,7 @@ include "../includes/config.php";
                 </div>
             </div>
 
-            <?php include "./component_carepack_master/parttables.php" ?>
+            <?php include "./component/c-carepack-master-parttables.php" ?>
 
         </div>
     </div>

@@ -68,7 +68,7 @@ if(isset($_REQUEST['partid'])){
                     </div>
                 </div>
                 <div class="flex items-center gap-2.5 flex-wrap">
-                    <?php include "component_partmaster/bulkupload.php" ?>
+                    <?php include "./component/c-part-master-bulkupload.php" ?>
 
                     <button onclick="openAddPartModal(this)" data-target="addModalOverlay"
                             class="inline-flex items-center gap-[7px] px-[15px] py-[9px] rounded-[8px] text-[12.8px] font-bold bg-brand text-white whitespace-nowrap hover:bg-brand-dark transition-colors [&_svg]:w-[15px] [&_svg]:h-[15px]">
@@ -138,9 +138,9 @@ if(isset($_REQUEST['partid'])){
 
             </div>
 
-            <?php include "component_partmaster/parttables.php" ?>
-            <?php include "component_partmaster/addpart_model.php" ?>
-            <?php include "component_partmaster/view_edit_part_model.php" ?>
+            <?php include "./component/c-part-master-parttables.php" ?>
+            <?php include "./component/c-part-master-addpart_model.php" ?>
+            <?php include "./component/c-part-master-view_edit-model.php" ?>
 
         </div>
     </div>

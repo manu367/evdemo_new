@@ -48,7 +48,7 @@ include "../includes/config.php";
             </div>
 
 
-            <?php include "./component_part_group_master/parttables.php" ?>
+            <?php include "./component/c-part-group-master-parttables.php" ?>
 
         </div>
     </div>

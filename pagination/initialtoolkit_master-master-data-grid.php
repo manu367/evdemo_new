@@ -8,9 +8,6 @@ header('Content-Type: application/json');
 
 $request = $_REQUEST;
 
-$pid = $_REQUEST['pid'] ?? '';
-$hid = $_REQUEST['hid'] ?? '';
-
 function sendJsonError($draw, $message) {
     echo json_encode([
         "draw"            => intval($draw ?? 1),
@@ -23,59 +20,43 @@ function sendJsonError($draw, $message) {
 }
 
 /*---------------------------------------
-| Column mapping — matches cm.*, sm.state, con.countryname
+| Column mapping — index => actual db column (safe ORDER BY ke liye)
 ----------------------------------------*/
 $columns = [
-    0 => "cm.cityid",
-    1 => "cm.city",
-    2 => "cm.response_tat",
-    3 => "cm.resolution_tat",
-    4 => "cm.transit_tat",
-    5 => "cm.pincode",
-    6 => "sm.state",
-    7 => "con.countryname",
-    8 => "cm.zone"
+    0 => "id",
+    1 => "toolkit_partcode",
+    2 => "ro_type",
+    3 => "partcode",
+    4 => "partqty",
+    5 => "status"
 ];
 
-$countQuery = mysqli_query($link1, "
-    SELECT COUNT(*) total
-    FROM `city_master` cm
-    LEFT JOIN state_master sm ON cm.stateid = sm.stateid
-    LEFT JOIN country_master con ON cm.countryid = con.countryid
-    where con.countryid=1
-");
-if (!$countQuery) {
-    sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
-}
-$countRow  = mysqli_fetch_assoc($countQuery);
-$totalData = $countRow['total'];
-
 /*---------------------------------------
-| Base Query
+| Base Query — explicit columns, SELECT * hataya
 ----------------------------------------*/
-$sql = "SELECT cm.*, sm.state, con.countryname
-        FROM `city_master` cm
-        LEFT JOIN state_master sm ON cm.stateid = sm.stateid
-        LEFT JOIN country_master con ON cm.countryid = con.countryid
+$sql = "SELECT id, toolkit_partcode, ro_type, partcode, partqty, status
+        FROM access_initialtoolkit
         WHERE 1=1";
-
-if (!empty($_REQUEST['stateid'])) {
-    $stateid = mysqli_real_escape_string($link1, $_REQUEST['stateid']);
-    $sql .= " AND cm.stateid='$stateid'";
-}
 
 if (!empty($request['search']['value'])) {
     $search = mysqli_real_escape_string($link1, $request['search']['value']);
     $sql .= " AND (
-       cm.city LIKE '%$search%'
-        OR cm.pincode LIKE '%$search%'
-        OR sm.state LIKE '%$search%'
-        OR con.countryname LIKE '%$search%'
+        toolkit_partcode LIKE '%$search%'
+        OR partcode LIKE '%$search%'
     )";
 }
 
 /*---------------------------------------
-| Filtered Count — subquery se, safe hai explicit column list ke saath
+| recordsTotal — bina search filter ke total count
+----------------------------------------*/
+$totalQuery = mysqli_query($link1, "SELECT COUNT(*) total FROM access_initialtoolkit WHERE 1=1");
+if (!$totalQuery) {
+    sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
+}
+$totalData = mysqli_fetch_assoc($totalQuery)['total'];
+
+/*---------------------------------------
+| recordsFiltered — subquery se, safe tareeka
 ----------------------------------------*/
 $countFilter = mysqli_query($link1, "SELECT COUNT(*) total FROM ($sql) AS filtered_rows");
 if (!$countFilter) {
@@ -84,22 +65,57 @@ if (!$countFilter) {
 $totalFiltered = mysqli_fetch_assoc($countFilter)['total'];
 
 /*---------------------------------------
-| Order By
+| Order By — safe, index validate karke
 ----------------------------------------*/
-$orderColumnIndex = isset($request['order'][0]['column']) ? (int)$request['order'][0]['column'] : 1;
-$orderColumn = $columns[$orderColumnIndex] ?? "cm.cityid";
+$orderColumnIndex = isset($request['order'][0]['column']) ? (int)$request['order'][0]['column'] : 0;
+$orderColumn = $columns[$orderColumnIndex] ?? "id";
 $orderDir = (isset($request['order'][0]['dir']) && $request['order'][0]['dir'] == "desc") ? "DESC" : "ASC";
 
 $sql .= " ORDER BY $orderColumn $orderDir";
 
+/*---------------------------------------
+| Pagination — safe int cast + "Show All" (-1) handle
+----------------------------------------*/
 $start  = isset($request['start'])  ? (int)$request['start']  : 0;
 $length = isset($request['length']) ? (int)$request['length'] : 10;
 
-$sql .= " LIMIT $start,$length";
+if ($length == -1) {
+    // "Show all" — LIMIT skip karo
+} else {
+    if ($start < 0) $start = 0;
+    if ($length <= 0) $length = 10;
+    $sql .= " LIMIT $start, $length";
+}
 
 $result = mysqli_query($link1, $sql);
 if (!$result) {
     sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
+}
+
+/*---------------------------------------
+| Status badge helper — Tailwind pill
+----------------------------------------*/
+function getStatusBadge($statusVal) {
+    $isActive = ($statusVal == '1' || strtolower((string)$statusVal) == 'active');
+
+    if ($isActive) {
+        return '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-400"><span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>Active</span>';
+    }
+    return '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400"><span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>Inactive</span>';
+}
+
+/*---------------------------------------
+| Icon button helper
+----------------------------------------*/
+function iconButton($href, $iconClass, $title, $hoverColor = 'blue', $target = '') {
+    $targetAttr = $target ? ' target="'.$target.'"' : '';
+    return '<div class="flex items-center justify-center">
+        <a href="'.$href.'"'.$targetAttr.'
+           class="w-[29px] h-[29px] rounded-[7px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 flex items-center justify-center text-neutral-500 hover:bg-'.$hoverColor.'-50 hover:text-'.$hoverColor.'-600 hover:border-transparent"
+           title="'.htmlspecialchars($title).'">
+            <i class="'.$iconClass.'"></i>
+        </a>
+    </div>';
 }
 
 $data = [];
@@ -107,42 +123,32 @@ $sr = $start + 1;
 
 while ($row = mysqli_fetch_assoc($result)) {
 
-    $updated = '—';
-    if (!empty($row['updateby'])) {
-        $updated = '<div class="text-[11px] text-neutral-400">by '.htmlspecialchars($row['updateby']).'</div>';
-    }
+    $toolkitPartName = getAnyDetails($row['toolkit_partcode'], "partname", "partcode", "part_master", $link1);
+    $roName          = getAnyDetails($row['ro_type'], "roname", "id", "rotype_master", $link1);
+    $partName        = getAnyDetails($row['partcode'], "partname", "partcode", "part_master", $link1);
 
-    $cityId = $row['cityid'] ?? 0;
-
-    $action = '
-    <div class="flex items-center gap-1.5">
-        <button class="w-[29px] h-[29px] rounded-[7px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 flex items-center justify-center cursor-pointer text-neutral-500 dark:text-neutral-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-400 hover:border-transparent" title="Edit City" onclick="openCityEditModal('.$cityId.');">
-            <svg viewBox="0 0 24 24" fill="none" class="w-[14px] h-[14px]"><path d="M12 20h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-        </button>
-        <button class="w-[29px] h-[29px] rounded-[7px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 flex items-center justify-center cursor-pointer text-neutral-500 dark:text-neutral-400 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-400 hover:border-transparent" title="Delete City" onclick="deleteCity('.$cityId.');">
-            <svg viewBox="0 0 24 24" fill="none" class="w-[14px] h-[14px]"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-    </div>';
+    // purane code me ye edit link comment-out tha, ab active kar diya hai
+    $editCol = iconButton(
+        'edit_toolkit.php?id='.urlencode($row['id']),
+        'fa fa-pencil fa-lg',
+        'Edit',
+        'blue'
+    );
 
     $nestedData = [];
     $nestedData[] = $sr++;
-    $nestedData[] = $row['cityid'] ?? '';
-    $nestedData[] = htmlspecialchars($row['city'] ?? '');
-    $nestedData[] = htmlspecialchars($row['response_tat'] ?? '');
-    $nestedData[] = htmlspecialchars($row['resolution_tat'] ?? '');
-    $nestedData[] = htmlspecialchars($row['transit_tat'] ?? '');
-    $nestedData[] = htmlspecialchars($row['pincode'] ?? '');
-    $nestedData[] = htmlspecialchars($row['state'] ?? '');
-    $nestedData[] = htmlspecialchars($row['countryname'] ?? '');
-    $nestedData[] = htmlspecialchars($row['zone'] ?? '');
-    $nestedData[] = $updated;
-    $nestedData[] = $action;
+    $nestedData[] = htmlspecialchars($toolkitPartName ?? '');
+    $nestedData[] = htmlspecialchars($roName ?? '');
+    $nestedData[] = htmlspecialchars($partName ?? '');
+    $nestedData[] = htmlspecialchars($row['partqty'] ?? '');
+    $nestedData[] = getStatusBadge($row['status']);
+    $nestedData[] = $editCol;
 
     $data[] = $nestedData;
 }
 
 echo json_encode([
-    "draw"            => intval($request['draw'] ?? '1'),
+    "draw"            => intval($request['draw'] ?? 1),
     "recordsTotal"    => intval($totalData),
     "recordsFiltered" => intval($totalFiltered),
     "data"            => $data

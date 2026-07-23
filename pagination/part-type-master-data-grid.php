@@ -72,7 +72,7 @@ while($row = mysqli_fetch_assoc($result)){
         <button
             class="w-[29px] h-[29px] rounded-[7px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 flex items-center justify-center cursor-pointer text-neutral-500 dark:text-neutral-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-400 hover:border-transparent"
             title="Edit Part Type"
-            onclick="editPartType('.$row['typeid'].')">
+            onclick="openAddPartModal(this)" data-target="editModalOverlay">
 
             <svg viewBox="0 0 24 24" fill="none" class="w-[14px] h-[14px]">
                 <path d="M12 20h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>

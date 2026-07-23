@@ -47,7 +47,7 @@ include "../includes/config.php";
                 </div>
             </div>
 
-            <?php include "./component_initialtoolkit/parttables.php" ?>
+            <?php include "./component/c-inital-toolkit-parttables.php" ?>
 
         </div>
     </div>

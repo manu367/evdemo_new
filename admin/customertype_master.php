@@ -43,7 +43,7 @@ include "../includes/config.php";
 
 
 <!--            start : main content here -->
-            <?php include "./component_customertypemaster/parttables.php" ?>
+            <?php include "./component/c-customer-type-master-parttables.php" ?>
 <!--            end : main content here-->
         </div>
     </div>

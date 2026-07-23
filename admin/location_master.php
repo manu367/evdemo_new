@@ -51,7 +51,7 @@ global $link1;
                     </div>
                 </div>
                 <div class="flex items-center gap-2.5 flex-wrap">
-                    <?php include "component_locationmaster/bulkupload.php" ?>
+                    <?php include "./component/c-location-master-bulkupload.php" ?>
 
                     <button onclick="openAddPartModal(this)" data-target="addModalOverlay"
                             class="inline-flex items-center gap-[7px] px-[15px] py-[9px] rounded-[8px] text-[12.8px] font-bold bg-brand text-white whitespace-nowrap hover:bg-brand-dark transition-colors [&_svg]:w-[15px] [&_svg]:h-[15px]">
@@ -61,9 +61,9 @@ global $link1;
                 </div>
             </div>
 
-            <?php include "component_locationmaster/parttables.php" ?>
-            <?php include "component_locationmaster/addlocation_model.php" ?>
-            <?php include "component_locationmaster/view_edit_location_model.php" ?>
+            <?php include "./component/c-location-master-parttables.php" ?>
+            <?php include "./component/c-location-master-addlocation_model.php" ?>
+            <?php include "./component/c-location-master-view_edit_model.php" ?>
 
         </div>
     </div>

@@ -43,7 +43,7 @@ include "../includes/config.php";
 
 
             <!--            start : main content here -->
-            <?php include "./component_state_master/parttables.php" ?>
+            <?php include "./component/c-state-master-parttables.php" ?>
             <!--            end : main content here-->
         </div>
     </div>

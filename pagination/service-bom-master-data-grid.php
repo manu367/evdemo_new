@@ -8,9 +8,6 @@ header('Content-Type: application/json');
 
 $request = $_REQUEST;
 
-$pid = $_REQUEST['pid'] ?? '';
-$hid = $_REQUEST['hid'] ?? '';
-
 function sendJsonError($draw, $message) {
     echo json_encode([
         "draw"            => intval($draw ?? 1),
@@ -23,63 +20,78 @@ function sendJsonError($draw, $message) {
 }
 
 /*---------------------------------------
-| Column mapping — matches sm.*, zm.zone, zm.status as zonestatus, cm.countryname
+| Status master (label lookup)
 ----------------------------------------*/
-$columns = [
-    0 => "sm.stateid",
-    1 => "sm.state",
-    2 => "sm.statecode",
-    3 => "zm.zone",
-    4 => "cm.countryname",
-    5 => "sm.response_tat",
-    6 => "sm.resolution_tat",
-    7 => "zm.status",
-    8 => "sm.update_date"
-];
-
-$countQuery = mysqli_query($link1, "
-    SELECT COUNT(*) total
-    FROM `state_master` sm
-    LEFT JOIN zone_master zm ON sm.sales_zoneid = zm.zone_id
-    LEFT JOIN country_master cm ON sm.countryid = cm.countryid
-    WHERE zm.status='A'
-");
-if (!$countQuery) {
-    sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
-}
-$countRow  = mysqli_fetch_assoc($countQuery);
-$totalData = $countRow['total'];
+$arrstatus = getFullStatusbom("", $link1);
 
 /*---------------------------------------
-| Base Query (single FROM, no duplicate)
+| Column mapping — index => actual db column (safe ORDER BY ke liye)
 ----------------------------------------*/
-$sql = "SELECT sm.*, zm.zone, zm.status AS zonestatus, cm.countryname
-        FROM `state_master` sm
-        LEFT JOIN zone_master zm ON sm.sales_zoneid = zm.zone_id
-        LEFT JOIN country_master cm ON sm.countryid = cm.countryid
-        WHERE zm.status='A'";
+$columns = [
+    0 => "bm.bomid",
+    1 => "bm.bom_modelname",
+    2 => "bm.bom_modelcode",
+    3 => "bm.status"
+];
 
-if (!empty($_REQUEST['zonestatus'])) {
-    $zonestatus = mysqli_real_escape_string($link1, $_REQUEST['zonestatus']);
-    if ($zonestatus === 'A') {
-        $sql .= " AND zm.status='$zonestatus'";
-    } else {
-        $sql .= " AND zm.status != '$zonestatus'";
-    }
+/*---------------------------------------
+| Filters — escaped, direct concatenation nahi
+----------------------------------------*/
+$whereParts = [];
+
+if (!empty($_REQUEST['status'])) {
+    $statusVal = mysqli_real_escape_string($link1, $_REQUEST['status']);
+    $whereParts[] = "bm.status = '$statusVal'";
+} else {
+    $whereParts[] = "1=1";
 }
+
+if (!empty($_REQUEST['bom_model'])) {
+    $bomModelVal = mysqli_real_escape_string($link1, $_REQUEST['bom_model']);
+    $whereParts[] = "bm.bom_modelcode = '$bomModelVal'";
+} else {
+    $whereParts[] = "1=1";
+}
+
+// type = 'EV' fixed filter (purane code se retain)
+$whereParts[] = "bm.type = 'EV'";
+
+$whereSql = implode(" AND ", $whereParts);
+
+/*---------------------------------------
+| Base Query
+----------------------------------------*/
+$sql = "SELECT bm.bomid, bm.bom_modelname, bm.bom_modelcode, bm.status
+        FROM bom_master bm
+        WHERE $whereSql";
 
 if (!empty($request['search']['value'])) {
     $search = mysqli_real_escape_string($link1, $request['search']['value']);
     $sql .= " AND (
-       sm.state LIKE '%$search%'
-        OR sm.statecode LIKE '%$search%'
-        OR zm.zone LIKE '%$search%'
-        OR cm.countryname LIKE '%$search%'
+        bm.bom_modelname LIKE '%$search%'
+        OR bm.bom_modelcode LIKE '%$search%'
+        OR bm.bom_partcode LIKE '%$search%'
+        OR bm.status LIKE '%$search%'
     )";
 }
 
+$sql .= " GROUP BY bm.bomid";
+
 /*---------------------------------------
-| Filtered Count — subquery se karo, string-replace risky hai jab column list complex ho
+| recordsTotal — bina search filter ke total count
+----------------------------------------*/
+$totalQuery = mysqli_query($link1, "
+    SELECT COUNT(DISTINCT bm.bomid) total
+    FROM bom_master bm
+    WHERE $whereSql
+");
+if (!$totalQuery) {
+    sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
+}
+$totalData = mysqli_fetch_assoc($totalQuery)['total'];
+
+/*---------------------------------------
+| recordsFiltered — subquery se, safe tareeka
 ----------------------------------------*/
 $countFilter = mysqli_query($link1, "SELECT COUNT(*) total FROM ($sql) AS filtered_rows");
 if (!$countFilter) {
@@ -88,22 +100,67 @@ if (!$countFilter) {
 $totalFiltered = mysqli_fetch_assoc($countFilter)['total'];
 
 /*---------------------------------------
-| Order By
+| Order By — safe, index validate karke
 ----------------------------------------*/
-$orderColumnIndex = isset($request['order'][0]['column']) ? (int)$request['order'][0]['column'] : 1;
-$orderColumn = $columns[$orderColumnIndex] ?? "sm.stateid";
+$orderColumnIndex = isset($request['order'][0]['column']) ? (int)$request['order'][0]['column'] : 0;
+$orderColumn = $columns[$orderColumnIndex] ?? "bm.bomid";
 $orderDir = (isset($request['order'][0]['dir']) && $request['order'][0]['dir'] == "desc") ? "DESC" : "ASC";
 
 $sql .= " ORDER BY $orderColumn $orderDir";
 
+/*---------------------------------------
+| Pagination — start/length ko safely int cast karke
+| length = -1 (DataTables "Show All") ka bhi handle
+----------------------------------------*/
 $start  = isset($request['start'])  ? (int)$request['start']  : 0;
 $length = isset($request['length']) ? (int)$request['length'] : 10;
 
-$sql .= " LIMIT $start,$length";
+if ($length == -1) {
+    // "Show all" — LIMIT skip karo
+} else {
+    if ($start < 0) $start = 0;
+    if ($length <= 0) $length = 10;
+    $sql .= " LIMIT $start, $length";
+}
 
 $result = mysqli_query($link1, $sql);
 if (!$result) {
     sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
+}
+
+/*---------------------------------------
+| Status badge helper — Tailwind pill
+----------------------------------------*/
+function getStatusBadge($statusCode, $arrstatus) {
+    $label = $arrstatus[$statusCode] ?? 'Unknown';
+
+    // apne actual status codes ke hisaab se color adjust kar lena
+    $colorMap = [
+        1 => 'green',   // Active / Approved
+        2 => 'amber',   // Pending
+        3 => 'blue',    // In Approval
+        4 => 'red',     // Rejected
+    ];
+    $color = $colorMap[$statusCode] ?? 'neutral';
+
+    return '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-'.$color.'-50 dark:bg-'.$color.'-950/40 text-'.$color.'-600 dark:text-'.$color.'-400">'
+        . '<span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>'
+        . htmlspecialchars($label)
+        . '</span>';
+}
+
+/*---------------------------------------
+| Icon button helper — Edit/Delete jaisa consistent box
+----------------------------------------*/
+function iconButton($href, $iconClass, $title, $hoverColor = 'blue', $target = '') {
+    $targetAttr = $target ? ' target="'.$target.'"' : '';
+    return '<div class="flex items-center justify-center">
+        <a href="'.$href.'"'.$targetAttr.'
+           class="w-[29px] h-[29px] rounded-[7px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 flex items-center justify-center text-neutral-500 hover:bg-'.$hoverColor.'-50 hover:text-'.$hoverColor.'-600 hover:border-transparent"
+           title="'.htmlspecialchars($title).'">
+            <i class="'.$iconClass.'"></i>
+        </a>
+    </div>';
 }
 
 $data = [];
@@ -111,54 +168,51 @@ $sr = $start + 1;
 
 while ($row = mysqli_fetch_assoc($result)) {
 
-    if (($row['zonestatus'] ?? '') == 'A') {
-        $status = '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-400"><span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>Active</span>';
-    } else {
-        $status = '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400"><span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>Inactive</span>';
-    }
+    $bomId = $row['bomid'];
+    $statusVal = $_REQUEST['status'] ?? '';
+    $bomModelVal = $_REQUEST['bom_model'] ?? '';
 
-    $updated = '—';
-    if (!empty($row['update_date'])) {
-        $d = date('d M Y', strtotime($row['update_date']));
-        $t = date('H:i:s', strtotime($row['update_date']));
-        $updated = '<div>'.$d.'</div><div class="text-[11px] text-neutral-400 mt-px">'.$t.'</div>';
-        if (!empty($row['updateby'])) {
-            $updated .= '<div class="text-[11px] text-neutral-400 mt-px">by '.htmlspecialchars($row['updateby']).'</div>';
-        }
-    }
+    /*---------------------------------------
+    | View icon
+    ----------------------------------------*/
+    $viewCol = iconButton(
+        'evview_bom.php?id='.base64_encode($bomId).'&status='.urlencode($statusVal).'&bom_model='.urlencode($bomModelVal),
+        'fa fa-eye fa-lg',
+        'View BOM details',
+        'amber'
+    );
 
-    $stateId = $row['stateid'] ?? 0;
+    /*---------------------------------------
+    | Action taken (approval status badge)
+    ----------------------------------------*/
+    $actionTaken = getAnyDetails($bomId, "action_taken", "ref_no", "approval_activity", $link1);
+    $actionCol = getStatusBadge($actionTaken, $arrstatus);
 
-    $action = '
-    <div class="flex items-center gap-1.5">
-        <button class="w-[29px] h-[29px] rounded-[7px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 flex items-center justify-center cursor-pointer text-neutral-500 dark:text-neutral-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-400 hover:border-transparent" title="Edit State" onclick="openStateEditModal('.$stateId.');">
-            <svg viewBox="0 0 24 24" fill="none" class="w-[14px] h-[14px]"><path d="M12 20h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-        </button>
-        <button class="w-[29px] h-[29px] rounded-[7px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 flex items-center justify-center cursor-pointer text-neutral-500 dark:text-neutral-400 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-400 hover:border-transparent" title="Delete State" onclick="deleteState('.$stateId.');">
-            <svg viewBox="0 0 24 24" fill="none" class="w-[14px] h-[14px]"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-    </div>';
+    /*---------------------------------------
+    | Print button
+    ----------------------------------------*/
+    $printCol = iconButton(
+        'bom_print.php?id='.base64_encode($bomId).'&status='.urlencode($statusVal).'&bom_model='.urlencode($bomModelVal),
+        'fa fa-print fa-lg',
+        'Print',
+        'blue',
+        '_blank'
+    );
 
     $nestedData = [];
     $nestedData[] = $sr++;
-    $nestedData[] = $row['stateid'] ?? '';
-    $nestedData[] = htmlspecialchars($row['state'] ?? '');
-    $nestedData[] = htmlspecialchars($row['statecode'] ?? '');
-    $nestedData[] = htmlspecialchars($row['zone'] ?? '');
-    $nestedData[] = htmlspecialchars($row['countryname'] ?? '');
-    $nestedData[] = htmlspecialchars($row['response_tat'] ?? '');
-    $nestedData[] = htmlspecialchars($row['resolution_tat'] ?? '');
-    $nestedData[] = $status;
-    $nestedData[] = $updated;
-    $nestedData[] = $action;
+    $nestedData[] = htmlspecialchars($row['bom_modelname'] ?? '');
+    $nestedData[] = htmlspecialchars($row['bom_modelcode'] ?? '');
+    $nestedData[] = getStatusBadge($row['status'], $arrstatus);
+    $nestedData[] = $viewCol;
+    $nestedData[] = $actionCol;
+    $nestedData[] = $printCol;
 
     $data[] = $nestedData;
 }
 
-
-
 echo json_encode([
-    "draw"            => intval($request['draw'] ?? '1'),
+    "draw"            => intval($request['draw'] ?? 1),
     "recordsTotal"    => intval($totalData),
     "recordsFiltered" => intval($totalFiltered),
     "data"            => $data

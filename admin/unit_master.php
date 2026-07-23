@@ -34,7 +34,7 @@ include "../includes/config.php";
                     </div>
                 </div>
                 <div class="flex items-center gap-2.5 flex-wrap">
-                    <button class="inline-flex items-center gap-[7px] px-[15px] py-[9px] rounded-[8px] text-[12.8px] font-bold bg-brand text-white whitespace-nowrap hover:bg-brand-dark transition-colors [&_svg]:w-[15px] [&_svg]:h-[15px]">
+                    <button onclick="openAddPartModal(this)" data-target="addModalOverlay" class="inline-flex items-center gap-[7px] px-[15px] py-[9px] rounded-[8px] text-[12.8px] font-bold bg-brand text-white whitespace-nowrap hover:bg-brand-dark transition-colors [&_svg]:w-[15px] [&_svg]:h-[15px]">
                         <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
                         Add Unit
                     </button>
@@ -43,7 +43,9 @@ include "../includes/config.php";
 
 
             <!--            start : main content here -->
-            <?php include "./component_unit_master/parttables.php" ?>
+            <?php include "./component/c-unit-master-parttables.php" ?>
+            <?php include "./component/c-unit-master-add-model.php" ?>
+            <?php include "./component/c-unit-master-view_edit-model.php" ?>
             <!--            end : main content here-->
         </div>
     </div>
@@ -78,5 +80,6 @@ include "../includes/config.php";
     overlay.addEventListener('click', closeSidebar);
     closeSidebarBtn.addEventListener('click', closeSidebar);
 </script>
+<?php include "./component/footer.php";?>
 </body>
 </html>

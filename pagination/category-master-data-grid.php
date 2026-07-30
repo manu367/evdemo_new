@@ -1,0 +1,154 @@
+<?php
+include "../includes/config.php";
+global $link1;
+
+error_reporting(E_ALL);
+ini_set('display_errors', '0');
+header('Content-Type: application/json');
+
+$request = $_REQUEST;
+
+function sendJsonError($draw, $message) {
+    echo json_encode([
+        "draw"            => intval($draw ?? 1),
+        "recordsTotal"    => 0,
+        "recordsFiltered" => 0,
+        "data"            => [],
+        "error"           => $message
+    ]);
+    exit;
+}
+
+/*---------------------------------------
+| Column mapping — index => actual db column (safe ORDER BY ke liye)
+----------------------------------------*/
+$columns = [
+    0 => "categoryid",
+    1 => "categoryname",
+    2 => "categorycode",
+    3 => "parent_categoryid",
+    4 => "remark",
+    5 => "status"
+];
+
+/*---------------------------------------
+| Base Query
+----------------------------------------*/
+$sql = "SELECT categoryid, categoryname, categorycode, parent_categoryid, remark, status
+        FROM sub_category_master
+        WHERE 1=1";
+
+if (!empty($request['search']['value'])) {
+    $search = mysqli_real_escape_string($link1, $request['search']['value']);
+    $sql .= " AND (
+        categoryname LIKE '%$search%'
+        OR categorycode LIKE '%$search%'
+    )";
+}
+
+/*---------------------------------------
+| recordsTotal — bina search filter ke total count
+----------------------------------------*/
+$totalQuery = mysqli_query($link1, "SELECT COUNT(*) total FROM sub_category_master WHERE 1=1");
+if (!$totalQuery) {
+    sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
+}
+$totalData = mysqli_fetch_assoc($totalQuery)['total'];
+
+/*---------------------------------------
+| recordsFiltered — subquery se, safe tareeka
+----------------------------------------*/
+$countFilter = mysqli_query($link1, "SELECT COUNT(*) total FROM ($sql) AS filtered_rows");
+if (!$countFilter) {
+    sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
+}
+$totalFiltered = mysqli_fetch_assoc($countFilter)['total'];
+
+/*---------------------------------------
+| Order By — safe, index validate karke
+----------------------------------------*/
+$orderColumnIndex = isset($request['order'][0]['column']) ? (int)$request['order'][0]['column'] : 0;
+$orderColumn = $columns[$orderColumnIndex] ?? "categoryid";
+$orderDir = (isset($request['order'][0]['dir']) && $request['order'][0]['dir'] == "desc") ? "DESC" : "ASC";
+
+$sql .= " ORDER BY $orderColumn $orderDir";
+
+/*---------------------------------------
+| Pagination — safe int cast + "Show All" (-1) handle
+----------------------------------------*/
+$start  = isset($request['start'])  ? (int)$request['start']  : 0;
+$length = isset($request['length']) ? (int)$request['length'] : 10;
+
+if ($length == -1) {
+    // "Show all" — LIMIT skip karo
+} else {
+    if ($start < 0) $start = 0;
+    if ($length <= 0) $length = 10;
+    $sql .= " LIMIT $start, $length";
+}
+
+$result = mysqli_query($link1, $sql);
+if (!$result) {
+    sendJsonError($request['draw'] ?? 1, mysqli_error($link1));
+}
+
+/*---------------------------------------
+| Status badge helper — Tailwind pill
+----------------------------------------*/
+function getStatusBadge($statusVal) {
+    $isActive = ($statusVal == '1' || strtolower((string)$statusVal) == 'active');
+
+    if ($isActive) {
+        return '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-400"><span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>Active</span>';
+    }
+    return '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400"><span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>Inactive</span>';
+}
+
+/*---------------------------------------
+| Icon button helper
+----------------------------------------*/
+function iconButton($href, $iconClass, $title, $hoverColor = 'blue') {
+    return '<div class="flex items-center justify-center">
+        <a href="'.$href.'"
+           class="w-[29px] h-[29px] rounded-[7px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 flex items-center justify-center text-neutral-500 hover:bg-'.$hoverColor.'-50 hover:text-'.$hoverColor.'-600 hover:border-transparent"
+           title="'.htmlspecialchars($title).'">
+            <i class="'.$iconClass.'"></i>
+        </a>
+    </div>';
+}
+
+$data = [];
+$sr = $start + 1;
+
+while ($row = mysqli_fetch_assoc($result)) {
+
+    // parent category ka naam lookup — table name assume kiya hai "category_master", confirm kar dena
+    $parentName = '—';
+    if (!empty($row['parent_categoryid'])) {
+        $parentName = getAnyDetails($row['parent_categoryid'], "categoryname", "categoryid", "category_master", $link1);
+    }
+
+    $editCol = '<div class="flex items-center gap-1.5">
+        <button onclick="openAddPartModal(this); updatecategorymaster('.$row['categoryid'].');" data-target="editModalOverlay" class="w-[29px] h-[29px] rounded-[7px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 flex items-center justify-center cursor-pointer text-neutral-500 dark:text-neutral-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-400 hover:border-transparent" title="Edit City" onclick="openCityEditModal('.$cityId.');">
+            <svg viewBox="0 0 24 24" fill="none" class="w-[14px] h-[14px]"><path d="M12 20h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        </button>
+    </div>';
+
+    $nestedData = [];
+    $nestedData[] = $sr++;
+    $nestedData[] = htmlspecialchars($row['categoryname'] ?? '');
+    $nestedData[] = htmlspecialchars($row['categorycode'] ?? '');
+    $nestedData[] = htmlspecialchars($parentName ?? '');
+    $nestedData[] = htmlspecialchars($row['remark'] ?? '');
+    $nestedData[] = getStatusBadge($row['status']==='A'?1:2);
+    $nestedData[] = $editCol;
+
+    $data[] = $nestedData;
+}
+
+echo json_encode([
+    "draw"            => intval($request['draw'] ?? 1),
+    "recordsTotal"    => intval($totalData),
+    "recordsFiltered" => intval($totalFiltered),
+    "data"            => $data
+]);

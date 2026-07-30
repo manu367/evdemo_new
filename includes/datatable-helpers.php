@@ -1,0 +1,108 @@
+<?php
+/**
+ * datatable-helpers.php
+ * Common reusable functions for DataTables server-side grid-data files.
+ * Include this once at the top of every grid-data.php file:
+ *   require_once("../includes/datatable-helpers.php");
+ */
+
+function sendJsonError($draw, $message) {
+    header('Content-Type: application/json');
+    echo json_encode([
+        "draw"            => intval($draw ?? 1),
+        "recordsTotal"    => 0,
+        "recordsFiltered" => 0,
+        "data"            => [],
+        "error"           => $message
+    ]);
+    exit;
+}
+
+/**
+ * Validates the requested order column against an allowed column map and
+ * returns a safe "ORDER BY col dir" fragment. Prevents SQL injection via
+ * the order[0][column]/order[0][dir] DataTables parameters.
+ */
+function getSafeOrderBy($columns, $request, $default) {
+    $orderColumnIndex = isset($request['order'][0]['column']) ? (int)$request['order'][0]['column'] : 0;
+    $orderColumn = $columns[$orderColumnIndex] ?? $default;
+    $orderDir = (isset($request['order'][0]['dir']) && $request['order'][0]['dir'] == "desc") ? "DESC" : "ASC";
+    return "ORDER BY $orderColumn $orderDir";
+}
+
+/**
+ * Returns safe, validated [start, length, limitSql] from the request.
+ * Handles length = -1 ("Show All" in DataTables) by omitting the LIMIT clause.
+ */
+function getSafePagination($request) {
+    $start  = isset($request['start'])  ? (int)$request['start']  : 0;
+    $length = isset($request['length']) ? (int)$request['length'] : 10;
+
+    if ($length == -1) {
+        return ["start" => $start < 0 ? 0 : $start, "limitSql" => ""];
+    }
+
+    if ($start < 0) $start = 0;
+    if ($length <= 0) $length = 10;
+
+    return ["start" => $start, "limitSql" => " LIMIT $start, $length"];
+}
+
+/**
+ * Renders a status value as a Tailwind pill badge.
+ * Treats '1' or the string 'active' (case-insensitive) as Active.
+ */
+function getStatusBadge($statusVal) {
+    $isActive = ($statusVal == '1' || strtolower((string)$statusVal) == 'active');
+
+    if ($isActive) {
+        return '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-400"><span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>Active</span>';
+    }
+    return '<span class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400"><span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>Inactive</span>';
+}
+
+/**
+ * Renders a clickable status pill that triggers a JS confirm+redirect
+ * (matches the old confirmDel() toggle pattern used e.g. in channel_master).
+ */
+function getStatusToggle($id, $statusVal, $toggleUrl) {
+    $isActive = ($statusVal == '1' || strtolower((string)$statusVal) == 'active');
+    $label = $isActive ? 'Active' : 'Inactive';
+    $color = $isActive ? 'green' : 'neutral';
+    $safeStatus = htmlspecialchars((string)$statusVal, ENT_QUOTES);
+    $url = htmlspecialchars($toggleUrl . intval($id) . '&status=' . $safeStatus, ENT_QUOTES);
+
+    return '<a href="javascript:void(0);" onclick="confirmDel(\''.$url.'\')"
+        class="inline-flex items-center gap-[5px] px-[9px] py-[3px] rounded-full text-[11px] font-bold whitespace-nowrap bg-'.$color.'-50 dark:bg-'.$color.'-950/40 text-'.$color.'-600 dark:text-'.$color.'-400 cursor-pointer hover:opacity-80">'
+        . '<span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>'
+        . $label
+        . '</a>';
+}
+
+/**
+ * Renders a styled icon-button link (Edit, View, Print, Grace, etc.)
+ */
+function iconButton($href, $iconClass, $title, $hoverColor = 'blue', $target = '') {
+    $targetAttr = $target ? ' target="'.$target.'"' : '';
+    return '<div class="flex items-center justify-center">
+        <a href="'.$href.'"'.$targetAttr.'
+           class="w-[29px] h-[29px] rounded-[7px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 flex items-center justify-center text-neutral-500 hover:bg-'.$hoverColor.'-50 hover:text-'.$hoverColor.'-600 hover:border-transparent"
+           title="'.htmlspecialchars($title).'">
+            <i class="'.$iconClass.'"></i>
+        </a>
+    </div>';
+}
+
+/**
+ * Renders a styled icon-button that runs a JS onclick (e.g. window.open popup)
+ * instead of navigating via href.
+ */
+function iconButtonPopup($jsCall, $iconClass, $title, $hoverColor = 'amber') {
+    return '<div class="flex items-center justify-center">
+        <button type="button" onclick="'.$jsCall.'"
+           class="w-[29px] h-[29px] rounded-[7px] border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 flex items-center justify-center text-neutral-500 hover:bg-'.$hoverColor.'-50 hover:text-'.$hoverColor.'-600 hover:border-transparent cursor-pointer"
+           title="'.htmlspecialchars($title).'">
+            <i class="'.$iconClass.'"></i>
+        </button>
+    </div>';
+}
